@@ -1,0 +1,74 @@
+{
+  "users": [
+    {
+      "id": "1",
+      "username": "admin",
+      "password": "admin",
+      "fullName": "Анна Смирнова",
+      "role": "admin"
+    },
+    {
+      "id": "2",
+      "username": "ivan",
+      "password": "123",
+      "fullName": "Иван Петров",
+      "role": "user"
+    },
+    {
+      "id": "3",
+      "username": "elena",
+      "password": "123",
+      "fullName": "Елена Ковалёва",
+      "role": "user"
+    },
+    {
+      "username": "robotnik",
+      "password": "1234",
+      "fullName": "Алексей Петров",
+      "role": "user",
+      "id": "powPKhWs11c"
+    }
+  ],
+  "events": [
+    {
+      "id": "2",
+      "title": "Вечер настольных игр",
+      "description": "Собираемся в переговорной после работы: пицца, чай и турнир по «Каркассону» и «Бункеру».",
+      "eventDate": "2027-01-15T18:30",
+      "location": "Офис, переговорная 302",
+      "imageUrl": "https://images.unsplash.com/photo-1610890716171-6b1bb98ffd09?auto=format&fit=crop&w=900&q=80",
+      "maxGuests": 12,
+      "properties": [
+        {
+          "key": "Можно с детьми",
+          "value": "Нет"
+        },
+        {
+          "key": "Свой алкоголь",
+          "value": "Безалкогольно"
+        },
+        {
+          "key": "Взнос",
+          "value": "300 ₽ на пиццу"
+        }
+      ]
+    }
+  ],
+  "registrations": [
+    {
+      "id": "1",
+      "eventId": null,
+      "userId": "2",
+      "comment": "Приду с женой и сыном",
+      "createdAt": "2026-12-20T10:15:00.000Z"
+    },
+    {
+      "eventId": "2",
+      "userId": "2",
+      "comment": "",
+      "createdAt": "2026-12-23T03:17:53.170Z",
+      "id": "pCLv4xG0bwg"
+    }
+  ],
+  "$schema": "./node_modules/json-server/schema.json"
+}

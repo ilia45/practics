@@ -28,6 +28,7 @@ export const AdminPage = () => {
   const [users, setUsers] = useState<User[]>([]);
   const [editingId, setEditingId] = useState<string | null>(null);
   const [form, setForm] = useState(EMPTY_FORM);
+  const [eventError, setEventError] = useState('');
   const [selectedEventId, setSelectedEventId] = useState<string | null>(null);
 
   const [userForm, setUserForm] = useState(EMPTY_USER_FORM);
@@ -47,20 +48,43 @@ export const AdminPage = () => {
 
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
+    setEventError('');
+
+    const parsedMax = form.maxGuests === '' ? null : Number(form.maxGuests);
+    if (parsedMax !== null && (!Number.isInteger(parsedMax) || parsedMax < 1)) {
+      setEventError('Лимит мест должен быть целым числом больше 0 (или пустым).');
+      return;
+    }
+
+    if (editingId && parsedMax !== null) {
+      const currentRegsCount = regs.filter((r) => r.eventId === editingId).length;
+      if (parsedMax < currentRegsCount) {
+        setEventError(
+          `Нельзя установить лимит ${parsedMax}: на мероприятие уже записано ${currentRegsCount} чел.`
+        );
+        return;
+      }
+    }
+
     const payload = {
       title: form.title,
       description: form.description,
       eventDate: form.eventDate,
       location: form.location,
-      imageUrl: form.imageUrl,
-      maxGuests: form.maxGuests === '' ? null : Number(form.maxGuests),
+      imageUrl: form.imageUrl.trim(),
+      maxGuests: parsedMax,
       properties: form.properties.filter((p) => p.key.trim() && p.value.trim()),
     };
-    if (editingId) await api.updateEvent(editingId, payload);
-    else await api.createEvent(payload);
-    setForm(EMPTY_FORM);
-    setEditingId(null);
-    await loadAll();
+
+    try {
+      if (editingId) await api.updateEvent(editingId, payload);
+      else await api.createEvent(payload);
+      setForm(EMPTY_FORM);
+      setEditingId(null);
+      await loadAll();
+    } catch (err) {
+      setEventError(err instanceof Error ? err.message : 'Не удалось сохранить мероприятие');
+    }
   };
 
   const handleCreateUser = async (e: React.FormEvent) => {
@@ -82,16 +106,19 @@ export const AdminPage = () => {
       return;
     }
 
-    await api.createUser({
-      username,
-      password,
-      fullName,
-      role: userForm.role,
-    });
-
-    setUserForm(EMPTY_USER_FORM);
-    setUserMessage(`Пользователь ${fullName} (${username}) добавлен.`);
-    await loadAll();
+    try {
+      await api.createUser({
+        username,
+        password,
+        fullName,
+        role: userForm.role,
+      });
+      setUserForm(EMPTY_USER_FORM);
+      setUserMessage(`Пользователь ${fullName} (${username}) добавлен.`);
+      await loadAll();
+    } catch (err) {
+      setUserError(err instanceof Error ? err.message : 'Не удалось создать пользователя');
+    }
   };
 
   const handleRoleChange = async (targetUser: User, nextRole: Role) => {
@@ -114,7 +141,7 @@ export const AdminPage = () => {
       setUserError('Нельзя удалить собственный аккаунт во время активной сессии.');
       return;
     }
-    if (!confirm(`Удалить пользователя ${targetUser.fullName} (${targetUser.username})?`)) return;
+    if (!confirm(`Удалить пользователя ${targetUser.fullName} (${targetUser.username})? Его записи на мероприятия также будут удалены.`)) return;
     setUserError('');
     setUserMessage('');
     try {
@@ -136,6 +163,11 @@ export const AdminPage = () => {
         <h2 className="text-lg font-semibold">
           {editingId ? 'Редактирование мероприятия' : 'Новое мероприятие'}
         </h2>
+        {eventError && (
+          <div className="rounded-lg border border-red-200 bg-red-50 px-3 py-2 text-sm text-red-700">
+            {eventError}
+          </div>
+        )}
         <div className="grid gap-4 sm:grid-cols-2">
           <input
             required
@@ -161,6 +193,7 @@ export const AdminPage = () => {
           <input
             type="number"
             min={1}
+            step={1}
             placeholder="Лимит мест (пусто = без лимита)"
             value={form.maxGuests}
             onChange={(e) => setForm({ ...form, maxGuests: e.target.value })}
@@ -239,6 +272,7 @@ export const AdminPage = () => {
               onClick={() => {
                 setEditingId(null);
                 setForm(EMPTY_FORM);
+                setEventError('');
               }}
               className="rounded-lg border px-4 py-2 text-sm hover:bg-slate-50"
             >
@@ -265,7 +299,10 @@ export const AdminPage = () => {
                 <td className="px-4 py-3 text-slate-600">
                   {new Date(ev.eventDate).toLocaleString('ru-RU')}
                 </td>
-                <td className="px-4 py-3">{regs.filter((r) => r.eventId === ev.id).length}</td>
+                <td className="px-4 py-3">
+                  {regs.filter((r) => r.eventId === ev.id).length}
+                  {ev.maxGuests !== null ? ` / ${ev.maxGuests}` : ''}
+                </td>
                 <td className="px-4 py-3 text-right space-x-2">
                   <button
                     onClick={() => setSelectedEventId(ev.id)}
@@ -276,6 +313,7 @@ export const AdminPage = () => {
                   <button
                     onClick={() => {
                       setEditingId(ev.id);
+                      setEventError('');
                       setForm({
                         title: ev.title,
                         description: ev.description,
@@ -292,7 +330,7 @@ export const AdminPage = () => {
                   </button>
                   <button
                     onClick={async () => {
-                      if (!confirm('Удалить мероприятие?')) return;
+                      if (!confirm('Удалить мероприятие и все записи на него?')) return;
                       await api.deleteEvent(ev.id);
                       if (selectedEventId === ev.id) setSelectedEventId(null);
                       await loadAll();
